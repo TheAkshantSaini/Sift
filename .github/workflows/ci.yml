@@ -1,0 +1,26 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build, Test, and Package Sift
+        shell: powershell
+        run: .\build.ps1 -RunTests -Package
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sift-win-x64
+          path: |
+            dist/Sift-Setup-win-x64.exe
+            dist/Sift-win-x64-portable.zip

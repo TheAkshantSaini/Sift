@@ -1,0 +1,8 @@
+build/
+build-tests/
+dist/
+packages/
+*.user
+*.log
+.vs/
+Thumbs.db
