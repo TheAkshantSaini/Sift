@@ -105,6 +105,7 @@ if ($RunTests) {
         (Join-Path $root "src\Core\Motion.cs"),
         (Join-Path $root "src\Core\AgentControlServer.cs"),
         (Join-Path $root "src\Core\PageHelpers.cs"),
+        (Join-Path $root "src\Core\ExtensionsHub.cs"),
         (Join-Path $root "src\Core\UpdaterService.cs"),
         (Join-Path $root "src\Core\BrowserManager.cs"),
         (Join-Path $root "tests\SiftTests.cs")

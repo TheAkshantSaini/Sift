@@ -20,6 +20,7 @@ namespace Sift.UI
         Passwords,
         HiddenElements,
         SiteStyle,
+        Extensions,
         Import,
         Archived,
         Settings
@@ -27,8 +28,8 @@ namespace Sift.UI
 
     /// <summary>
     /// Airspace-free drawer/modal window for Bookmarks, History, Downloads,
-    /// Passwords Vault, Hidden Elements, Site Styles, Browser Importer,
-    /// Archived Tabs, and Settings.
+    /// Passwords Vault, Hidden Elements, Site Styles, Extensions Hub,
+    /// Browser Importer, Archived Tabs, and Settings.
     /// </summary>
     public sealed class SidePanelsWindow : OverlayWindow
     {
@@ -50,6 +51,8 @@ namespace Sift.UI
         public event Action SettingsChanged;
         public event Action HiddenElementsChanged;
         public event Action SiteStylesChanged;
+        public event Action<ExtensionsHub.ExtensionDef, bool> ExtensionToggled;
+        public event Action<ExtensionsHub.ExtensionDef> ExtensionLaunchRequested;
         public event Action<bool> AgentControlToggled;
         public event Action<string> CreateProfileRequested;
 
@@ -177,6 +180,7 @@ namespace Sift.UI
                 (PanelKind.Passwords, "Passwords"),
                 (PanelKind.HiddenElements, "Hidden"),
                 (PanelKind.SiteStyle, "Site Style"),
+                (PanelKind.Extensions, "Extensions"),
                 (PanelKind.Archived, "Archived"),
                 (PanelKind.Import, "Import"),
                 (PanelKind.Settings, "Settings")
@@ -209,7 +213,7 @@ namespace Sift.UI
         private void RenderBody()
         {
             _body.Children.Clear();
-            bool showSearch = _activeKind == PanelKind.Bookmarks || _activeKind == PanelKind.History || _activeKind == PanelKind.Passwords;
+            bool showSearch = _activeKind == PanelKind.Bookmarks || _activeKind == PanelKind.History || _activeKind == PanelKind.Passwords || _activeKind == PanelKind.Extensions;
             _searchWrap.Visibility = showSearch ? Visibility.Visible : Visibility.Collapsed;
 
             switch (_activeKind)
@@ -237,6 +241,10 @@ namespace Sift.UI
                 case PanelKind.SiteStyle:
                     _titleLabel.Text = string.IsNullOrEmpty(_currentHost) ? "Site Styles" : "Style for " + _currentHost;
                     RenderSiteStyle();
+                    break;
+                case PanelKind.Extensions:
+                    _titleLabel.Text = "Extensions Hub";
+                    RenderExtensions();
                     break;
                 case PanelKind.Archived:
                     _titleLabel.Text = "Archived Tabs";
@@ -644,6 +652,190 @@ namespace Sift.UI
                 }
             }));
             _body.Children.Add(rowManual);
+        }
+
+        private void RenderExtensions()
+        {
+            var s = _manager.Settings;
+            int activeCount = ExtensionsHub.CountEnabled(s);
+
+            var topBar = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 10) };
+            var status = new TextBlock
+            {
+                Text = $"{activeCount} of {ExtensionsHub.All.Count} built-in extensions active · 0 KB idle footprint",
+                FontFamily = UiKit.UiFont,
+                FontSize = 12,
+                Foreground = ThemeManager.MutedBrush,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DockPanel.SetDock(status, Dock.Left);
+            topBar.Children.Add(status);
+
+            var actionRow = new StackPanel { Orientation = Orientation.Horizontal };
+            if (activeCount > 0)
+            {
+                actionRow.Children.Add(UiKit.MakePillButton("Turn All Off", () =>
+                {
+                    foreach (var ext in ExtensionsHub.All)
+                    {
+                        if (ExtensionsHub.IsEnabled(ext.Id, s))
+                        {
+                            ExtensionsHub.SetEnabled(ext.Id, false, s);
+                            ExtensionToggled?.Invoke(ext, false);
+                        }
+                    }
+                    _manager.SaveSettings();
+                    RenderBody();
+                }));
+                actionRow.Children.Add(new Border { Width = 6 });
+            }
+            actionRow.Children.Add(UiKit.MakePillButton("Unpacked Chrome...", () =>
+            {
+                _activeKind = PanelKind.Settings;
+                _searchBox.Text = "";
+                RenderNav();
+                RenderBody();
+            }));
+            DockPanel.SetDock(actionRow, Dock.Right);
+            topBar.Children.Add(actionRow);
+            _body.Children.Add(topBar);
+
+            string q = (_searchQuery ?? "").ToLowerInvariant();
+            var list = ExtensionsHub.All.Where(e =>
+                string.IsNullOrEmpty(q) ||
+                e.Name.ToLowerInvariant().Contains(q) ||
+                e.Description.ToLowerInvariant().Contains(q) ||
+                e.Category.ToLowerInvariant().Contains(q)).ToList();
+
+            if (list.Count == 0)
+            {
+                AddEmptyHint("No extensions match your search.");
+                return;
+            }
+
+            foreach (var ext in list)
+            {
+                bool on = ExtensionsHub.IsEnabled(ext.Id, s);
+                var captured = ext;
+
+                var card = new Border
+                {
+                    CornerRadius = new CornerRadius(10),
+                    Padding = new Thickness(12, 10, 12, 10),
+                    Margin = new Thickness(0, 0, 0, 6),
+                    Background = on ? ThemeManager.GlassWashBrush : ThemeManager.WashBrush,
+                    BorderBrush = on ? ThemeManager.AccentBrush : ThemeManager.GlassBorderBrush,
+                    BorderThickness = new Thickness(1)
+                };
+
+                var row = new Grid();
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                var iconBadge = new Border
+                {
+                    Width = 34,
+                    Height = 34,
+                    CornerRadius = new CornerRadius(9),
+                    Background = ThemeManager.GlassHoverBrush,
+                    Margin = new Thickness(0, 0, 10, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock
+                    {
+                        Text = ext.Icon,
+                        FontSize = 16,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    }
+                };
+                row.Children.Add(iconBadge);
+
+                var info = new StackPanel { Orientation = Orientation.Vertical, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+                var titleRow = new StackPanel { Orientation = Orientation.Horizontal };
+                titleRow.Children.Add(new TextBlock
+                {
+                    Text = ext.Name,
+                    FontFamily = UiKit.UiFont,
+                    FontSize = 13,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = ThemeManager.InkBrush,
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                titleRow.Children.Add(new Border
+                {
+                    CornerRadius = new CornerRadius(5),
+                    Padding = new Thickness(6, 1, 6, 1),
+                    Margin = new Thickness(8, 0, 0, 0),
+                    Background = ThemeManager.GlassHoverBrush,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock
+                    {
+                        Text = ext.Category,
+                        FontFamily = UiKit.UiFont,
+                        FontSize = 10,
+                        Foreground = ThemeManager.MutedBrush
+                    }
+                });
+                info.Children.Add(titleRow);
+                info.Children.Add(new TextBlock
+                {
+                    Text = ext.Description,
+                    FontFamily = UiKit.UiFont,
+                    FontSize = 11.5,
+                    Foreground = ThemeManager.MutedBrush,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 3, 0, 0)
+                });
+                Grid.SetColumn(info, 1);
+                row.Children.Add(info);
+
+                var rightCtrl = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                if (on && ext.HasLauncher)
+                {
+                    var openBtn = UiKit.MakePillButton("Open", () =>
+                    {
+                        ExtensionLaunchRequested?.Invoke(captured);
+                        Hide();
+                    }, false, 24);
+                    openBtn.Margin = new Thickness(0, 0, 8, 0);
+                    rightCtrl.Children.Add(openBtn);
+                }
+
+                var togglePill = new Border
+                {
+                    Width = 38,
+                    Height = 20,
+                    CornerRadius = new CornerRadius(10),
+                    Background = on ? ThemeManager.SafeBrush : ThemeManager.FaintBrush,
+                    Cursor = Cursors.Hand,
+                    ToolTip = on ? "Turn Off" : "Turn On",
+                    Child = new Border
+                    {
+                        Width = 14,
+                        Height = 14,
+                        CornerRadius = new CornerRadius(7),
+                        Background = ThemeManager.GroundBrush,
+                        HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+                        Margin = new Thickness(3)
+                    }
+                };
+                togglePill.MouseLeftButtonUp += (_, e) =>
+                {
+                    e.Handled = true;
+                    bool next = !ExtensionsHub.IsEnabled(captured.Id, s);
+                    ExtensionsHub.SetEnabled(captured.Id, next, s);
+                    _manager.SaveSettings();
+                    ExtensionToggled?.Invoke(captured, next);
+                    RenderBody();
+                };
+                rightCtrl.Children.Add(togglePill);
+
+                Grid.SetColumn(rightCtrl, 2);
+                row.Children.Add(rightCtrl);
+                card.Child = row;
+                _body.Children.Add(card);
+            }
         }
 
         private void RenderSettings()

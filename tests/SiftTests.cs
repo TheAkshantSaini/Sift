@@ -59,6 +59,7 @@ namespace Sift.Tests
                 TestGlassAndMotion();
                 TestBrowserManager();
                 TestBrowserManagerV2();
+                TestExtensionsHub();
 
                 Console.WriteLine($"SiftTests: {_passed} passed, {_failed} failed.");
                 return _failed == 0 ? 0 : 1;
@@ -354,6 +355,33 @@ namespace Sift.Tests
             mgr.ExitSplitPane(splitLeft.Id);
             AssertEq(mgr.VisibleStageTabs.Count, 1, "closing inactive left split pane exits split view");
             AssertEq(mgr.ActiveTab.Id, splitRight.Id, "closing inactive split pane preserves active pane focus");
+        }
+
+        private static void TestExtensionsHub()
+        {
+            AssertEq(ExtensionsHub.All.Count, 9, "ExtensionsHub exposes 9 consolidated extensions");
+            AssertEq(ExtensionsHub.All.Select(e => e.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count(), 9, "all extension IDs are unique");
+            Assert(ExtensionsHub.All.All(e => !string.IsNullOrWhiteSpace(e.EnableScript) && !string.IsNullOrWhiteSpace(e.DisableScript)), "every extension defines enable & disable scripts");
+
+            var settings = new AppSettings();
+            AssertEq(ExtensionsHub.CountEnabled(settings), 0, "all extensions start off (0 KB idle)");
+            AssertEq(ExtensionsHub.BuildNavigationScript(settings), "", "no nav script generated when all extensions off");
+
+            ExtensionsHub.SetEnabled("display-controls", true, settings);
+            ExtensionsHub.SetEnabled("focus-hub", true, settings);
+            Assert(ExtensionsHub.IsEnabled("display-controls", settings), "display-controls enabled");
+            Assert(ExtensionsHub.IsEnabled("focus-hub", settings), "focus-hub enabled");
+            AssertEq(ExtensionsHub.CountEnabled(settings), 2, "2 extensions enabled");
+
+            string navScript = ExtensionsHub.BuildNavigationScript(settings);
+            Assert(navScript.Contains("Page Display Controls") && navScript.Contains("__sift_disp_brightness"), "navigation script includes display filter auto-apply");
+            Assert(!navScript.Contains("sift-display-panel"), "display-controls nav script applies filter without reopening floating panel");
+            Assert(!navScript.Contains("Focus & Notes Hub"), "focus-hub stays manual launch rather than auto-opening on navigate");
+
+            ExtensionsHub.SetEnabled("adaptive-color", true, settings);
+            Assert(ExtensionsHub.BuildNavigationScript(settings).Contains("adaptive-color"), "adaptive-color included in nav script when enabled");
+            ExtensionsHub.SetEnabled("display-controls", false, settings);
+            Assert(!ExtensionsHub.IsEnabled("display-controls", settings), "display-controls disabled cleanly");
         }
     }
 }

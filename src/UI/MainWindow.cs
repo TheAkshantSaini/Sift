@@ -562,6 +562,15 @@ namespace Sift.UI
                     await _host.RefreshDynamicPageScriptsAsync(wv.CoreWebView2, tab);
             };
             _sidePanels.AgentControlToggled += on => _agentServer.SetEnabled(on);
+            _sidePanels.ExtensionToggled += async (ext, on) =>
+            {
+                await _host.ApplyExtensionToggleAsync(_manager.ActiveTab, ext, on);
+                RenderChromeOnly();
+            };
+            _sidePanels.ExtensionLaunchRequested += async ext =>
+            {
+                await _host.RunExtensionLauncherAsync(_manager.ActiveTab, ext);
+            };
             _sidePanels.CreateProfileRequested += defName =>
             {
                 string name = SimplePrompt("New Profile", "Profile name (separate sign-ins, history & bookmarks):", defName);
@@ -629,7 +638,61 @@ namespace Sift.UI
 
         private Brush GetChromeFrameBrush(bool isFrameGround, int colorIndex)
         {
-            return ThemeManager.GetChromeBrush(isFrameGround, colorIndex, _manager.Settings.GlassWindow);
+            var baseBrush = ThemeManager.GetChromeBrush(isFrameGround, colorIndex, _manager.Settings.GlassWindow);
+            var active = _manager.ActiveTab;
+            if (active != null &&
+                !string.IsNullOrWhiteSpace(active.ThemeColor) &&
+                ExtensionsHub.IsEnabled("adaptive-color", _manager.Settings) &&
+                TryParseCssColor(active.ThemeColor, out Color adaptive) &&
+                baseBrush is SolidColorBrush sb)
+            {
+                // Soft blend preserving glass readability & contrast
+                double alpha = ThemeManager.IsDark ? 0.30 : 0.22;
+                Color bc = sb.Color;
+                byte r = (byte)Math.Round(bc.R * (1 - alpha) + adaptive.R * alpha);
+                byte g = (byte)Math.Round(bc.G * (1 - alpha) + adaptive.G * alpha);
+                byte b = (byte)Math.Round(bc.B * (1 - alpha) + adaptive.B * alpha);
+                return ThemeManager.Frozen(Color.FromArgb(bc.A, r, g, b));
+            }
+            return baseBrush;
+        }
+
+        private static bool TryParseCssColor(string raw, out Color color)
+        {
+            color = default;
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            string s = raw.Trim();
+            try
+            {
+                if (s.StartsWith("#"))
+                {
+                    if (s.Length == 4)
+                    {
+                        s = $"#{s[1]}{s[1]}{s[2]}{s[2]}{s[3]}{s[3]}";
+                    }
+                    object parsed = ColorConverter.ConvertFromString(s);
+                    if (parsed is Color c) { color = c; return true; }
+                }
+                else if (s.StartsWith("rgb", StringComparison.OrdinalIgnoreCase))
+                {
+                    int open = s.IndexOf('(');
+                    int close = s.LastIndexOf(')');
+                    if (open >= 0 && close > open)
+                    {
+                        var parts = s.Substring(open + 1, close - open - 1).Split(',');
+                        if (parts.Length >= 3 &&
+                            byte.TryParse(parts[0].Trim(), out byte r) &&
+                            byte.TryParse(parts[1].Trim(), out byte g) &&
+                            byte.TryParse(parts[2].Trim(), out byte b))
+                        {
+                            color = Color.FromRgb(r, g, b);
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return false;
         }
 
         private void RefreshAll()
@@ -875,7 +938,11 @@ namespace Sift.UI
             _topRightActions.Children.Add(UiKit.MakeIconButton(Icons.Split, "Split View (Ctrl+Alt+N)", () => _manager.SplitCurrentTab(), 30, 14));
 
             Border extBtn = null;
-            extBtn = UiKit.MakeIconButton(Icons.Puzzle, "Extensions & Page Tools", () => OpenExtensionsMenu(extBtn), 30, 14);
+            int activeExtCount = ExtensionsHub.CountEnabled(_manager.Settings);
+            extBtn = UiKit.MakeIconButton(Icons.Puzzle,
+                activeExtCount > 0 ? $"Extensions ({activeExtCount} active)" : "Extensions & Page Tools",
+                () => OpenExtensionsMenu(extBtn), 30, 14,
+                activeExtCount > 0 ? ThemeManager.AccentBrush : null);
             _topRightActions.Children.Add(extBtn);
 
             var profBadge = new Border
@@ -1031,6 +1098,27 @@ namespace Sift.UI
         private void OpenExtensionsMenu(FrameworkElement anchor)
         {
             var cm = new ContextMenu();
+            int activeCount = ExtensionsHub.CountEnabled(_manager.Settings);
+            string hubLabel = activeCount > 0
+                ? $"Extensions Hub ({activeCount} active)..."
+                : "Extensions Hub (9 Built-in Tools)...";
+            AddMenuItem(cm, hubLabel, () => OpenPanel(PanelKind.Extensions));
+            cm.Items.Add(new Separator());
+            foreach (var ext in ExtensionsHub.All)
+            {
+                var captured = ext;
+                bool on = ExtensionsHub.IsEnabled(captured.Id, _manager.Settings);
+                string prefix = on ? "✓ " : "    ";
+                AddMenuItem(cm, $"{prefix}{captured.Icon} {captured.Name}", async () =>
+                {
+                    bool next = !ExtensionsHub.IsEnabled(captured.Id, _manager.Settings);
+                    ExtensionsHub.SetEnabled(captured.Id, next, _manager.Settings);
+                    _manager.SaveSettings();
+                    await _host.ApplyExtensionToggleAsync(_manager.ActiveTab, captured, next);
+                    RenderChromeOnly();
+                });
+            }
+            cm.Items.Add(new Separator());
             AddMenuItem(cm, "Reading Mode (Ctrl+Shift+R)", ToggleReaderMode);
             AddMenuItem(cm, "Hide Elements on Page (Ctrl+Shift+H)", StartElementPicker);
             AddMenuItem(cm, "Edit Site CSS Style...", () => OpenPanel(PanelKind.SiteStyle));
@@ -1040,7 +1128,7 @@ namespace Sift.UI
             AddMenuItem(cm, "Capture Page PNG", CaptureCurrentPage);
             AddMenuItem(cm, "Web Inspector (DevTools · F12)", OpenDevTools);
             cm.Items.Add(new Separator());
-            AddMenuItem(cm, "Manage Chrome Extensions...", () => OpenPanel(PanelKind.Settings));
+            AddMenuItem(cm, "Manage Unpacked Chrome Extensions...", () => OpenPanel(PanelKind.Settings));
             cm.PlacementTarget = anchor;
             cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
             cm.IsOpen = true;
@@ -2226,6 +2314,7 @@ namespace Sift.UI
                 case "bookmarks.add": BookmarkCurrentPage(); break;
                 case "file.import": OpenPanel(PanelKind.Import); break;
                 case "app.passwords": OpenPanel(PanelKind.Passwords); break;
+                case "app.extensions": OpenPanel(PanelKind.Extensions); break;
                 case "app.settings": OpenPanel(PanelKind.Settings); break;
                 case "view.devtools": OpenDevTools(); break;
             }

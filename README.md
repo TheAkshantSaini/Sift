@@ -10,10 +10,10 @@
 
 ## One-Click Download (Windows 10 / 11 x64)
 
-[![Download Sift for Windows](https://img.shields.io/badge/Download_Sift_v1.1.0-One--Click_Windows_Installer_(429_KB)-2563EB?style=for-the-badge&logo=windows)](https://github.com/TheAkshantSaini/Sift/releases/latest/download/Sift-Setup-win-x64.exe)
+[![Download Sift for Windows](https://img.shields.io/badge/Download_Sift_v1.2.0-One--Click_Windows_Installer-2563EB?style=for-the-badge&logo=windows)](https://github.com/TheAkshantSaini/Sift/releases/latest/download/Sift-Setup-win-x64.exe)
 
-1. **[Download Sift Installer (`Sift-Setup-win-x64.exe` — ~429 KB)](https://github.com/TheAkshantSaini/Sift/releases/latest/download/Sift-Setup-win-x64.exe)** — single-file one-click installer (creates Start Menu & Desktop shortcuts, preserves user data, includes clean Windows Add/Remove Programs uninstaller).
-2. **[Download Portable ZIP (`Sift-win-x64-portable.zip` — ~419 KB)](https://github.com/TheAkshantSaini/Sift/releases/latest/download/Sift-win-x64-portable.zip)** — unzip anywhere and double-click `Sift.exe`.
+1. **[Download Sift Installer (`Sift-Setup-win-x64.exe` — ~508 KB)](https://github.com/TheAkshantSaini/Sift/releases/latest/download/Sift-Setup-win-x64.exe)** — single-file one-click installer (creates Start Menu & Desktop shortcuts, preserves user data, includes clean Windows Add/Remove Programs uninstaller).
+2. **[Download Portable ZIP (`Sift-win-x64-portable.zip` — ~474 KB)](https://github.com/TheAkshantSaini/Sift/releases/latest/download/Sift-win-x64-portable.zip)** — unzip anywhere and double-click `Sift.exe`.
 
 > **System requirements**: Windows 10 or Windows 11 (`x64`). EdgeWebView2 Runtime and `.NET Framework 4.8` are built into Windows.
 
@@ -42,7 +42,8 @@
 - **Smooth Scrolling & Low-Resource 4K YouTube**: Hardware decode & rasterization flags (`PlatformHEVCDecoderSupport`, `CanvasOopRasterization`, zero-copy) paired with YouTube ambient effect throttling.
 - **Sleeping Tabs & Auto-Archive**: Drops background tabs to `MemoryUsageTargetLevel.Low`, suspends idle pages (`Keep Awake` opt-out per tab), auto-archives stale loose tabs cleanly, and restores closed tabs with `Ctrl+Z` / `Ctrl+Shift+T`.
 
-### Customization, Data & Portability
+### Customization, Extensions Hub & Portability
+- **Built-in Extensions Hub (9 Consolidated Tools, 0 KB Idle)**: Toggleable right from the topbar puzzle button or **Extensions** panel tab — **Immersive Translate** (bilingual overlay, selection & input-box translate), **Image Lens & OCR** (region text extractor + Google Lens lookup), **PDF & EPUB Reader**, **Keepa Price Tracker** (Amazon), **Focus & Notes Hub** (Pomodoro, time tracker & source-linked notes), **Page Display Controls** (brightness/contrast/saturation sliders + Dark Reader), **Video Suite** (speed/rotate/flip/zoom/save + YouTube ad skip), **Privacy Guard** (cosmetic adblock + ClearURLs), and **Adaptive Tab Colour**.
 - **Custom Site CSS & Element Hiding**: Save per-host CSS (`SiteStylesManager`) and permanently hide page clutter (`Curtain`, `Ctrl+Shift+H`) injected before first paint.
 - **Reading Mode, Translate & Capture**: Distraction-free Reader (`Ctrl+Shift+R`) with `<link rel="alternate" type="text/markdown">` Markdown twin support, adaptive Dusk dark mode (`Ctrl+Shift+D`), page translation with per-host auto-translate, per-site remembered zoom (`Ctrl+Plus`/`Minus`/`0`), and full-viewport PNG capture.
 - **DPAPI Vault + Windows Hello Gate**: Local encrypted password storage using Windows `ProtectedData` (explicit offer-to-fill only, never silent auto-fill) with optional Win32 `CredUIPromptForWindowsCredentials` Windows Hello/PIN verification.
