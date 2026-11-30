@@ -1092,7 +1092,7 @@ namespace Sift.Core
                     ("bookmarks.add", "Bookmark This Page", "Ctrl+Shift+B"),
                     ("file.import", "Bring Things Over (Import Browsers)", "Chrome/Edge/Arc/FF"),
                     ("app.passwords", "Open Passwords Vault", "Ctrl+Alt+L"),
-                    ("app.extensions", "Open Extensions Hub", "Built-in Tools"),
+                    ("app.addons", "Open Addons", "Addons & Tools"),
                     ("app.settings", "Open Settings", "Ctrl+,"),
                     ("view.devtools", "Open Developer Tools", "F12")
                 };

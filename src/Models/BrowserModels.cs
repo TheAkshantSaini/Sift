@@ -111,7 +111,6 @@ namespace Sift.Models
         public bool IsDuskForced { get; set; }
         public bool IsHidingElements { get; set; }
         public string HoveredStatusUrl { get; set; } = "";
-        public string ThemeColor { get; set; } = "";
         public string FaviconDataUri { get; set; }
         public List<NavHistoryEntry> NavHistory { get; set; } = new List<NavHistoryEntry>();
         public int NavHistoryIndex { get; set; } = -1;
@@ -380,6 +379,10 @@ namespace Sift.Models
         public bool WindowMaximized { get; set; } = false;
         public List<string> ExtensionPaths { get; set; } = new List<string>();
         public Dictionary<string, bool> ExtensionStates { get; set; } = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        public int DisplayBrightness { get; set; } = 100;
+        public int DisplayContrast { get; set; } = 100;
+        public int DisplaySaturation { get; set; } = 100;
+        public bool DisplayDarkReader { get; set; } = false;
         public List<SiteSearchShortcut> SiteShortcuts { get; set; } = new List<SiteSearchShortcut>
         {
             new SiteSearchShortcut { Keyword = "yt", Name = "YouTube", Template = "https://www.youtube.com/results?search_query=%s" },

@@ -275,7 +275,6 @@ namespace Sift.UI
                 tab.IsLoading = true;
                 tab.IsReaderActive = false;
                 tab.IsHidingElements = false;
-                tab.ThemeColor = "";
                 tab.Url = e.Uri;
                 TabMetaUpdated?.Invoke(tab);
             };
@@ -525,39 +524,23 @@ namespace Sift.UI
             catch { }
         }
 
-        public async Task ApplyExtensionToggleAsync(TabModel activeTab, ExtensionsHub.ExtensionDef ext, bool enabled)
+        public async Task ApplyDisplaySettingsToAllAsync()
         {
-            if (ext == null) return;
-            string script = enabled ? ext.EnableScript : ext.DisableScript;
-            if (string.IsNullOrEmpty(script)) return;
-
-            if (ext.RunOnNavigate || !enabled)
+            string script = ExtensionsHub.BuildDisplayScript(_manager.Settings);
+            foreach (var wv in new List<WebView2>(_views.Values))
             {
-                foreach (var wv in new List<WebView2>(_views.Values))
-                {
-                    var core = wv.CoreWebView2;
-                    if (core == null) continue;
-                    try { await core.ExecuteScriptAsync(script); } catch { }
-                }
-            }
-            else if (activeTab != null && !activeTab.IsBlank && _views.TryGetValue(activeTab.Id, out var wv) && wv.CoreWebView2 != null)
-            {
-                try { await wv.CoreWebView2.ExecuteScriptAsync(script); } catch { }
-            }
-
-            if (!enabled && ext.Id == "adaptive-color")
-            {
-                foreach (var tab in _manager.CurrentTabs)
-                    tab.ThemeColor = "";
+                var core = wv.CoreWebView2;
+                if (core == null) continue;
+                try { await core.ExecuteScriptAsync(script); } catch { }
             }
         }
 
-        public async Task RunExtensionLauncherAsync(TabModel tab, ExtensionsHub.ExtensionDef ext)
+        public async Task RunScriptOnTabAsync(TabModel tab, string script)
         {
-            if (tab == null || tab.IsBlank || ext == null) return;
+            if (tab == null || tab.IsBlank || string.IsNullOrEmpty(script)) return;
             if (_views.TryGetValue(tab.Id, out var wv) && wv.CoreWebView2 != null)
             {
-                try { await wv.CoreWebView2.ExecuteScriptAsync(ext.EnableScript); } catch { }
+                try { await wv.CoreWebView2.ExecuteScriptAsync(script); } catch { }
             }
         }
 
@@ -633,8 +616,7 @@ namespace Sift.UI
 
         public async void AutoFloatPipIfPlaying(TabModel leavingTab)
         {
-            if (!_manager.Settings.AutoFloatVideoOnLeave || leavingTab == null) return;
-            if (!leavingTab.IsPlayingAudio) return;
+            if (!_manager.Settings.AutoFloatVideoOnLeave || leavingTab == null || leavingTab.IsBlank) return;
             if (_views.TryGetValue(leavingTab.Id, out var wv) && wv.CoreWebView2 != null)
             {
                 try { await wv.CoreWebView2.ExecuteScriptAsync(PageHelpers.EnterPipIfPlayingScript); } catch { }
@@ -700,12 +682,6 @@ namespace Sift.UI
                     string host = dict.TryGetValue("host", out var h) ? Convert.ToString(h) : "";
                     bool isHttp = dict.TryGetValue("isHttp", out var ih) && Convert.ToBoolean(ih);
                     PasswordInputFocused?.Invoke(host, isHttp);
-                }
-                else if (type == "adaptive-color")
-                {
-                    string color = dict.TryGetValue("color", out var c) ? Convert.ToString(c) : "";
-                    tab.ThemeColor = color ?? "";
-                    TabMetaUpdated?.Invoke(tab);
                 }
             }
             catch { }

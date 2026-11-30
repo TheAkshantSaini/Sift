@@ -359,29 +359,32 @@ namespace Sift.Tests
 
         private static void TestExtensionsHub()
         {
-            AssertEq(ExtensionsHub.All.Count, 9, "ExtensionsHub exposes 9 consolidated extensions");
-            AssertEq(ExtensionsHub.All.Select(e => e.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count(), 9, "all extension IDs are unique");
-            Assert(ExtensionsHub.All.All(e => !string.IsNullOrWhiteSpace(e.EnableScript) && !string.IsNullOrWhiteSpace(e.DisableScript)), "every extension defines enable & disable scripts");
+            AssertEq(ExtensionsHub.WorkingAddons.Count, 3, "Addons exposes 3 working addons");
+            AssertEq(ExtensionsHub.UpcomingAddons.Count, 5, "Addons lists 5 upcoming addons");
+            AssertEq(ExtensionsHub.All.Count, 8, "total catalog count is 8");
+            AssertEq(ExtensionsHub.All.Select(e => e.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count(), 8, "all addon IDs are unique");
+
+            Assert(ExtensionsHub.WorkingAddons.Select(e => e.Id).SequenceEqual(new[] { "page-display", "image-lens", "pip-suite" }), "working addons match Page Display, Image Lens & OCR, and PiP Suite");
+            Assert(ExtensionsHub.UpcomingAddons.Select(e => e.Id).SequenceEqual(new[] { "immersive-translate", "epub-reader", "keepa", "focus-pomodoro", "notes" }), "upcoming addons list matches expected order");
+            Assert(ExtensionsHub.FindById("privacy-guard") == null && ExtensionsHub.FindById("adaptive-color") == null && ExtensionsHub.FindById("video-downloader") == null, "removed addons are excluded");
 
             var settings = new AppSettings();
-            AssertEq(ExtensionsHub.CountEnabled(settings), 0, "all extensions start off (0 KB idle)");
-            AssertEq(ExtensionsHub.BuildNavigationScript(settings), "", "no nav script generated when all extensions off");
+            Assert(!ExtensionsHub.HasActiveDisplayOverrides(settings), "default display settings require no override");
+            Assert(!ExtensionsHub.BuildNavigationScript(settings).Contains("brightness("), "default nav script skips display filter when unmodified");
 
-            ExtensionsHub.SetEnabled("display-controls", true, settings);
-            ExtensionsHub.SetEnabled("focus-hub", true, settings);
-            Assert(ExtensionsHub.IsEnabled("display-controls", settings), "display-controls enabled");
-            Assert(ExtensionsHub.IsEnabled("focus-hub", settings), "focus-hub enabled");
-            AssertEq(ExtensionsHub.CountEnabled(settings), 2, "2 extensions enabled");
+            settings.DisplayBrightness = 80;
+            settings.DisplayDarkReader = true;
+            Assert(ExtensionsHub.HasActiveDisplayOverrides(settings), "modified brightness/dark reader detected as override");
+            string dispScript = ExtensionsHub.BuildDisplayScript(settings);
+            Assert(dispScript.Contains("var b = 80") && dispScript.Contains("dark = true"), "display script encodes custom brightness & dark reader");
+            Assert(ExtensionsHub.BuildNavigationScript(settings).Contains("var b = 80"), "nav script re-applies modified display filter");
 
-            string navScript = ExtensionsHub.BuildNavigationScript(settings);
-            Assert(navScript.Contains("Page Display Controls") && navScript.Contains("__sift_disp_brightness"), "navigation script includes display filter auto-apply");
-            Assert(!navScript.Contains("sift-display-panel"), "display-controls nav script applies filter without reopening floating panel");
-            Assert(!navScript.Contains("Focus & Notes Hub"), "focus-hub stays manual launch rather than auto-opening on navigate");
+            string pipScript = ExtensionsHub.GetPipControlScript(true, 90, 1.5);
+            Assert(pipScript.Contains("var togglePip = true") && pipScript.Contains("var rot = 90") && pipScript.Contains("var spd = 1.5"), "PiP Suite script encodes toggle, 90deg rotation & 1.5x speed");
 
-            ExtensionsHub.SetEnabled("adaptive-color", true, settings);
-            Assert(ExtensionsHub.BuildNavigationScript(settings).Contains("adaptive-color"), "adaptive-color included in nav script when enabled");
-            ExtensionsHub.SetEnabled("display-controls", false, settings);
-            Assert(!ExtensionsHub.IsEnabled("display-controls", settings), "display-controls disabled cleanly");
+            string ocrDark = ExtensionsHub.GetOcrRegionScript(true);
+            string ocrLight = ExtensionsHub.GetOcrRegionScript(false);
+            Assert(ocrDark.Contains("rgba(32,32,36") && ocrLight.Contains("rgba(250,250,252"), "OCR overlay respects Dark/Light theme");
         }
     }
 }
