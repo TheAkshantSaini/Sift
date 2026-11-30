@@ -1,6 +1,6 @@
 # Sift
 
-**A lightweight, privacy-first web browser for Windows** — macOS-inspired frosted glassmorphism, always-on compact top toolbar, summonable vertical sidebar, built-in ad blocker, sleeping tabs, and zero telemetry in a **~430 KB download** (**1.32 MB** installed).
+**A lightweight, privacy-first web browser for Windows** — macOS-inspired frosted glassmorphism, always-on compact top toolbar, summonable vertical sidebar, built-in ad blocker, sleeping tabs, and zero telemetry in a **~500 KB download** .
 
 [![Build & Test](https://github.com/TheAkshantSaini/Sift/actions/workflows/ci.yml/badge.svg)](https://github.com/TheAkshantSaini/Sift/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/TheAkshantSaini/Sift?label=Release&color=2563EB)](https://github.com/TheAkshantSaini/Sift/releases/latest)
@@ -10,7 +10,7 @@
 
 ## One-Click Download (Windows 10 / 11 x64)
 
-[![Download Sift for Windows](https://img.shields.io/badge/Download_Sift_v1.2.0-One--Click_Windows_Installer-2563EB?style=for-the-badge&logo=windows)](https://github.com/TheAkshantSaini/Sift/releases/latest/download/Sift-Setup-win-x64.exe)
+[![Download Sift for Windows](https://img.shields.io/badge/Download_Sift_v1.2.1-One--Click_Windows_Installer-2563EB?style=for-the-badge&logo=windows)](https://github.com/TheAkshantSaini/Sift/releases/latest/download/Sift-Setup-win-x64.exe)
 
 1. **[Download Sift Installer (`Sift-Setup-win-x64.exe` — ~508 KB)](https://github.com/TheAkshantSaini/Sift/releases/latest/download/Sift-Setup-win-x64.exe)** — single-file one-click installer (creates Start Menu & Desktop shortcuts, preserves user data, includes clean Windows Add/Remove Programs uninstaller).
 2. **[Download Portable ZIP (`Sift-win-x64-portable.zip` — ~474 KB)](https://github.com/TheAkshantSaini/Sift/releases/latest/download/Sift-win-x64-portable.zip)** — unzip anywhere and double-click `Sift.exe`.
@@ -29,11 +29,6 @@
 
 ## Key Features
 
-### Interface & Workflow
-- **Permanent Top Toolbar + Summonable Sidebar**: Always-present topbar (Sidebar toggle, Home, Back/Forward/Reload with right-click Back History menu, unified Pill Address Bar with inline Search Engine switcher & Site Card lock chip, Split View, Extensions & Page Tools, Profile Switcher, Menu `≡`, Window controls) paired with a summonable glass sidebar (`Ctrl+S` or Topbar toggle).
-- **macOS-Inspired Glassmorphism & Fast Motion**: Hardware-composited Windows 11 Acrylic backdrop (`DWMWA_SYSTEMBACKDROP_TYPE` + Windows 10 accent blur fallback), crisp `1px` translucent hairline borders, rounded panes (`12px`), and `cubic-bezier(0.22, 1, 0.36, 1)` transform/opacity transitions (`Motion`).
-- **Spaces, Profiles & Groups**: Color-tinted Spaces (`Alt+1`–`9`), isolated **Profiles** (Personal / Work / custom with separate sign-ins, bookmarks, and history), collapsible Tab Groups, Pinned icon rows, Pin Folders, and **Live RSS/Atom Folders**.
-- **Split View & Navigation**: Side-by-side resizable Split View (`Ctrl+Alt+N`), **Peek** overlay on modified link click, **What's Playing** media manager, **Auto-Float Picture-in-Picture** (`Ctrl+Shift+P`), Back closes link-opened tabs, and external links in a small popup window.
 
 ### Privacy, Speed & 4K Efficiency
 - **Pre-Network Adblock (`Shield`)**: Stops known ad/tracker domains and YouTube ad stats before network load (`WebResourceRequested`), toggleable per site.
@@ -41,6 +36,14 @@
 - **Zero-Keystroke-Leak Omnibox**: Local tab/bookmark/history search, `>` command palette, custom search templates, and site shortcuts (`yt`, `gh`, `w`, `ddg`, `g`, `mdn`, `npm`, `r`, or custom) never transmit keystrokes until Enter unless live search suggestions are explicitly opted in.
 - **Smooth Scrolling & Low-Resource 4K YouTube**: Hardware decode & rasterization flags (`PlatformHEVCDecoderSupport`, `CanvasOopRasterization`, zero-copy) paired with YouTube ambient effect throttling.
 - **Sleeping Tabs & Auto-Archive**: Drops background tabs to `MemoryUsageTargetLevel.Low`, suspends idle pages (`Keep Awake` opt-out per tab), auto-archives stale loose tabs cleanly, and restores closed tabs with `Ctrl+Z` / `Ctrl+Shift+T`.
+
+
+### Interface & Workflow
+- **Permanent Top Toolbar + Summonable Sidebar**: Always-present topbar (Sidebar toggle, Home, Back/Forward/Reload with right-click Back History menu, unified Pill Address Bar with inline Search Engine switcher & Site Card lock chip, Split View, Extensions & Page Tools, Profile Switcher, Menu `≡`, Window controls) paired with a summonable glass sidebar (`Ctrl+S` or Topbar toggle).
+- **macOS-Inspired Glassmorphism & Fast Motion**: Hardware-composited Windows 11 Acrylic backdrop (`DWMWA_SYSTEMBACKDROP_TYPE` + Windows 10 accent blur fallback), crisp `1px` translucent hairline borders, rounded panes (`12px`), and `cubic-bezier(0.22, 1, 0.36, 1)` transform/opacity transitions (`Motion`).
+- **Spaces, Profiles & Groups**: Color-tinted Spaces (`Alt+1`–`9`), isolated **Profiles** (Personal / Work / custom with separate sign-ins, bookmarks, and history), collapsible Tab Groups, Pinned icon rows, Pin Folders, and **Live RSS/Atom Folders**.
+- **Split View & Navigation**: Side-by-side resizable Split View (`Ctrl+Alt+N`), **Peek** overlay on modified link click, **What's Playing** media manager, **Auto-Float Picture-in-Picture** (`Ctrl+Shift+P`), Back closes link-opened tabs, and external links in a small popup window.
+
 
 ### Customization, Addons & Portability
 - **Built-in Addons (Theme-Aware Floating Boxes)**: Access **Page Display** (brightness, contrast, saturation sliders + Dark Reader), **Image Lens & OCR** (region text extractor & Google Lens lookup), and **PiP Suite** (Picture-in-Picture, Auto PiP on tab switch, 90° video rotation & live playback speed) from the topbar Addons button or **Addons** tab. Upcoming addons include Immersive Translate, EPUB Reader, Keepa Price Tracker, Focus & Pomodoro, and Notes.
