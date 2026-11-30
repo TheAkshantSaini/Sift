@@ -17,6 +17,7 @@ namespace Sift.UI
     public static class UiKit
     {
         public static readonly FontFamily UiFont = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif");
+        public static readonly FontFamily DisplayFont = new FontFamily("Segoe UI Variable Display, Segoe UI Variable Text, Segoe UI, sans-serif");
         public static readonly FontFamily MonoFont = new FontFamily("Cascadia Mono, Consolas, monospace");
 
         public static UIElement MakeIcon(string pathData, double size, Brush stroke, double strokeThickness = 1.65)
@@ -65,6 +66,7 @@ namespace Sift.UI
                 border.Background = Brushes.Transparent;
                 if (icon is Path p) p.Stroke = customStroke ?? ThemeManager.MutedBrush;
             };
+            border.MouseLeftButtonDown += (_, e) => e.Handled = true;
             border.MouseLeftButtonUp += (_, e) =>
             {
                 e.Handled = true;

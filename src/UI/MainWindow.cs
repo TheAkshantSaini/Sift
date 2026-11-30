@@ -109,6 +109,7 @@ namespace Sift.UI
 
             Title = "Sift";
             UseLayoutRounding = true;
+            FontFamily = UiKit.UiFont;
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.Grayscale);
             MinWidth = 640;
             MinHeight = 460;

@@ -51,6 +51,7 @@ namespace Sift.UI
             Left = Math.Max(8, screenTopLeft.X * sx - 12);
             Top = Math.Max(8, screenTopLeft.Y * sy);
             Show();
+            ClampToOwnerBounds(8);
             Activate();
             Motion.SlideFadeIn(_card, -6, -6, Motion.FastMs);
         }

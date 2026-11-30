@@ -206,7 +206,7 @@ namespace Sift.Core
     if (old) old.remove();
     var card = document.createElement('div');
     card.id = 'sift-ocr-result';
-    card.style.cssText = 'position:fixed;left:' + Math.min(window.innerWidth - 340, Math.max(12, rx)) + 'px;top:' + Math.min(window.innerHeight - 230, Math.max(12, ry)) + 'px;width:320px;background:" + cardBg + @";color:" + cardFg + @";backdrop-filter:blur(12px);border-radius:12px;padding:12px;z-index:2147483647;font:12.5px system-ui;box-shadow:0 8px 28px rgba(0,0,0,.45);border:1px solid " + border + @";';
+    card.style.cssText = 'position:fixed;left:' + Math.min(window.innerWidth - 340, Math.max(12, rx)) + 'px;top:' + Math.min(window.innerHeight - 230, Math.max(12, ry)) + 'px;width:320px;background:" + cardBg + @";color:" + cardFg + @";backdrop-filter:blur(12px);border-radius:12px;padding:12px;z-index:2147483647;font:12.5px ""Segoe UI Variable Text"",system-ui;box-shadow:0 8px 28px rgba(0,0,0,.45);border:1px solid " + border + @";';
 
     var hdr = document.createElement('div');
     hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600;';
@@ -321,7 +321,7 @@ namespace Sift.Core
         public static string GetPipControlScript(bool togglePip, int rotationDeg, double speed)
         {
             int rot = ((rotationDeg % 360) + 360) % 360;
-            string speedStr = Math.Max(0.25, Math.Min(3.0, speed)).ToString("0.##", CultureInfo.InvariantCulture);
+            string speedStr = Math.Max(0.5, Math.Min(4.0, speed)).ToString("0.##", CultureInfo.InvariantCulture);
 
             return @"
 (function(){

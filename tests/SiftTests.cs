@@ -379,8 +379,8 @@ namespace Sift.Tests
             Assert(dispScript.Contains("var b = 80") && dispScript.Contains("dark = true"), "display script encodes custom brightness & dark reader");
             Assert(ExtensionsHub.BuildNavigationScript(settings).Contains("var b = 80"), "nav script re-applies modified display filter");
 
-            string pipScript = ExtensionsHub.GetPipControlScript(true, 90, 1.5);
-            Assert(pipScript.Contains("var togglePip = true") && pipScript.Contains("var rot = 90") && pipScript.Contains("var spd = 1.5"), "PiP Suite script encodes toggle, 90deg rotation & 1.5x speed");
+            string pipScript = ExtensionsHub.GetPipControlScript(true, 90, 4.0);
+            Assert(pipScript.Contains("var togglePip = true") && pipScript.Contains("var rot = 90") && pipScript.Contains("var spd = 4"), "PiP Suite script encodes toggle, 90deg rotation & 4x speed");
 
             string ocrDark = ExtensionsHub.GetOcrRegionScript(true);
             string ocrLight = ExtensionsHub.GetOcrRegionScript(false);

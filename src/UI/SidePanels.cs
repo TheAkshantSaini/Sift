@@ -70,7 +70,7 @@ namespace Sift.UI
             var header = new Grid { Margin = new Thickness(0, 0, 0, 10) };
             _titleLabel = new TextBlock
             {
-                FontFamily = UiKit.UiFont,
+                FontFamily = UiKit.DisplayFont,
                 FontSize = 18,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeManager.InkBrush,
