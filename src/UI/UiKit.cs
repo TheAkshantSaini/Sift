@@ -38,7 +38,7 @@ namespace Sift.UI
             return path;
         }
 
-        public static Border MakeIconButton(string pathData, string tooltip, Action onClick, double boxSize = 26, double iconSize = 13, Brush customStroke = null)
+        public static Border MakeIconButton(string pathData, string tooltip, Action onClick, double boxSize = 26, double iconSize = 13, Brush customStroke = null, Brush hoverBackground = null, Brush hoverStroke = null)
         {
             var icon = MakeIcon(pathData, iconSize, customStroke ?? ThemeManager.MutedBrush);
             var border = new Border
@@ -53,13 +53,17 @@ namespace Sift.UI
             };
             border.MouseEnter += (_, __) =>
             {
-                border.Background = ThemeManager.HoverBrush;
-                if (icon is Path p && customStroke == null) p.Stroke = ThemeManager.InkBrush;
+                border.Background = hoverBackground ?? ThemeManager.HoverBrush;
+                if (icon is Path p)
+                {
+                    if (hoverStroke != null) p.Stroke = hoverStroke;
+                    else if (customStroke == null) p.Stroke = ThemeManager.InkBrush;
+                }
             };
             border.MouseLeave += (_, __) =>
             {
                 border.Background = Brushes.Transparent;
-                if (icon is Path p && customStroke == null) p.Stroke = ThemeManager.MutedBrush;
+                if (icon is Path p) p.Stroke = customStroke ?? ThemeManager.MutedBrush;
             };
             border.MouseLeftButtonUp += (_, e) =>
             {
@@ -213,6 +217,52 @@ namespace Sift.UI
                 VerticalContentAlignment = VerticalAlignment.Center,
                 ToolTip = placeholderHint
             };
+        }
+
+        private static ImageSource _cachedAppIcon;
+
+        public static ImageSource CreateAppIconSource()
+        {
+            if (_cachedAppIcon != null) return _cachedAppIcon;
+
+            const int size = 128;
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                var bgBrush = new LinearGradientBrush(
+                    Color.FromRgb(16, 24, 42),
+                    Color.FromRgb(28, 41, 68),
+                    new Point(0, 0),
+                    new Point(1, 1));
+                var borderPen = new Pen(new SolidColorBrush(Color.FromArgb(80, 255, 255, 255)), 2.5);
+                var outerRect = new Rect(6, 6, size - 12, size - 12);
+                dc.DrawRoundedRectangle(bgBrush, borderPen, outerRect, 28, 28);
+
+                var sheenGeo = new StreamGeometry();
+                using (var ctx = sheenGeo.Open())
+                {
+                    ctx.BeginFigure(new Point(22, size - 6), true, true);
+                    ctx.LineTo(new Point(size - 6, 36), true, false);
+                    ctx.LineTo(new Point(size - 6, size - 6), true, false);
+                }
+                sheenGeo.Freeze();
+                dc.PushClip(new RectangleGeometry(outerRect, 28, 28));
+                dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(24, 79, 163, 255)), null, sheenGeo);
+                dc.Pop();
+
+                var iceBrush = new SolidColorBrush(Color.FromRgb(238, 243, 252));
+                var accentBrush = new SolidColorBrush(Color.FromRgb(79, 163, 255));
+                var pillPen = new Pen(iceBrush, 8.5);
+                dc.DrawRoundedRectangle(null, pillPen, new Rect(26, 42, 76, 44), 22, 22);
+                dc.DrawEllipse(accentBrush, null, new Point(49, 64), 9.5, 9.5);
+                dc.DrawRoundedRectangle(iceBrush, null, new Rect(65, 59, 25, 10), 5, 5);
+            }
+
+            var bmp = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render(visual);
+            bmp.Freeze();
+            _cachedAppIcon = bmp;
+            return _cachedAppIcon;
         }
     }
 }

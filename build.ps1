@@ -60,10 +60,15 @@ $refArgs = $refs | ForEach-Object { "-r:$_" }
 
 $srcFiles = Get-ChildItem -Path (Join-Path $root "src") -Recurse -Filter "*.cs" | ForEach-Object { $_.FullName }
 $manifest = Join-Path $root "src\app.manifest"
+$ico = Join-Path $root "assets\sift.ico"
 $exeOut = Join-Path $buildDir "Sift.exe"
+$cscArgs = @("-nologo", "-langversion:latest", "-optimize+", "-target:winexe", "-platform:x64", "-win32manifest:$manifest")
+if (Test-Path $ico) { $cscArgs += "-win32icon:$ico" }
+$cscArgs += $refArgs
+$cscArgs += "-out:$exeOut"
 
 Write-Host "Building Sift.exe..."
-& $csc -nologo -langversion:latest -optimize+ -target:winexe -platform:x64 -win32manifest:$manifest @refArgs -out:$exeOut @srcFiles
+& $csc @cscArgs @srcFiles
 if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE" }
 
 Copy-Item "$wv2Lib\Microsoft.Web.WebView2.Core.dll" $buildDir -Force
@@ -139,8 +144,13 @@ if ($Package) {
         "-r:$wpfRef\PresentationFramework.dll",
         "-r:$wpfRef\WindowsBase.dll"
     )
+    $setupArgs = @("-nologo", "-langversion:latest", "-optimize+", "-target:winexe", "-platform:x64")
+    if (Test-Path $ico) { $setupArgs += "-win32icon:$ico" }
+    $setupArgs += $setupRefs
+    $setupArgs += "-resource:$zipOut,SiftPayload.zip"
+    $setupArgs += "-out:$setupOut"
     Write-Host "Building one-click installer Sift-Setup-win-x64.exe..."
-    & $csc -nologo -langversion:latest -optimize+ -target:winexe -platform:x64 @setupRefs "-resource:$zipOut,SiftPayload.zip" -out:$setupOut $setupSrc
+    & $csc @setupArgs $setupSrc
     if ($LASTEXITCODE -ne 0) { throw "Installer build failed with exit code $LASTEXITCODE" }
 
     $zipMb = (Get-Item $zipOut).Length / 1KB

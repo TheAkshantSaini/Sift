@@ -72,6 +72,8 @@ namespace Sift.UI
         private string _renderedStageSignature = "";
         private string _lastBlankAnimatedTabId;
         private bool _suppressTopAddressSync;
+        private readonly WindowChrome _windowChrome;
+        private StackPanel _windowControlsPanel;
 
         public bool IsClosed { get; private set; }
 
@@ -83,6 +85,7 @@ namespace Sift.UI
         public MainWindow(BrowserManager manager)
         {
             _manager = manager;
+            Icon = UiKit.CreateAppIconSource();
             _host = new WebPaneHost(manager);
             _agentServer = new AgentControlServer(
                 manager,
@@ -132,13 +135,15 @@ namespace Sift.UI
             }
             if (manager.Settings.WindowMaximized) WindowState = WindowState.Maximized;
 
-            WindowChrome.SetWindowChrome(this, new WindowChrome
+            _windowChrome = new WindowChrome
             {
                 CaptionHeight = 0,
-                ResizeBorderThickness = new Thickness(6),
+                UseAeroCaptionButtons = false,
+                ResizeBorderThickness = new Thickness(WindowState == WindowState.Maximized ? 0 : 6),
                 GlassFrameThickness = new Thickness(-1),
                 CornerRadius = new CornerRadius(0)
-            });
+            };
+            WindowChrome.SetWindowChrome(this, _windowChrome);
 
             _rootGrid = new Grid();
             var verticalDock = new DockPanel { LastChildFill = true };
@@ -303,6 +308,18 @@ namespace Sift.UI
             StateChanged += (_, __) =>
             {
                 ApplyMaximizeChromeInset();
+                // Rebuild window controls so the max/restore icon is correct
+                if (_windowControlsPanel != null)
+                {
+                    var parent = _windowControlsPanel.Parent as StackPanel;
+                    if (parent != null)
+                    {
+                        int idx = parent.Children.IndexOf(_windowControlsPanel);
+                        parent.Children.RemoveAt(idx);
+                        _windowControlsPanel = BuildWindowControls();
+                        parent.Children.Insert(idx, _windowControlsPanel);
+                    }
+                }
                 UpdateTopBar();
                 UpdateAllWebClips();
             };
@@ -331,7 +348,10 @@ namespace Sift.UI
 
         private void ApplyMaximizeChromeInset()
         {
-            _rootGrid.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+            bool max = WindowState == WindowState.Maximized;
+            _rootGrid.Margin = max ? new Thickness(7) : new Thickness(0);
+            if (_windowChrome != null)
+                _windowChrome.ResizeBorderThickness = new Thickness(max ? 0 : 6);
         }
 
         private void CloseChildOverlays()
@@ -353,12 +373,17 @@ namespace Sift.UI
 
         private Border BuildNewTabSurface()
         {
+            _newTabOmnibox.Width = double.NaN;
+            _newTabOmnibox.MaxWidth = Metrics.FieldWidth;
+            _newTabOmnibox.HorizontalAlignment = HorizontalAlignment.Stretch;
+
             var stack = new StackPanel
             {
                 Orientation = Orientation.Vertical,
-                HorizontalAlignment = HorizontalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 60)
+                MaxWidth = Metrics.FieldWidth + 48,
+                Margin = new Thickness(24, 0, 24, 60)
             };
 
             _newTabLogoHost = new Border
@@ -370,7 +395,7 @@ namespace Sift.UI
             stack.Children.Add(_newTabLogoHost);
             stack.Children.Add(_newTabOmnibox);
 
-            return new Border { Child = stack };
+            return new Border { ClipToBounds = true, Child = stack };
         }
 
         private void WireEvents()
@@ -849,8 +874,8 @@ namespace Sift.UI
                 _topRightActions.Children.Add(UiKit.MakeIconButton(Icons.Volume, "What's playing", OpenWhatsPlaying, 30, 14, ThemeManager.AccentBrush));
             _topRightActions.Children.Add(UiKit.MakeIconButton(Icons.Split, "Split View (Ctrl+Alt+N)", () => _manager.SplitCurrentTab(), 30, 14));
 
-            var extBtn = UiKit.MakeIconButton(Icons.Puzzle, "Extensions & Page Tools", null, 30, 14);
-            extBtn.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenExtensionsMenu(extBtn); };
+            Border extBtn = null;
+            extBtn = UiKit.MakeIconButton(Icons.Puzzle, "Extensions & Page Tools", () => OpenExtensionsMenu(extBtn), 30, 14);
             _topRightActions.Children.Add(extBtn);
 
             var profBadge = new Border
@@ -877,12 +902,20 @@ namespace Sift.UI
             profBadge.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenProfileMenu(profBadge); };
             _topRightActions.Children.Add(profBadge);
 
-            var menuBtn = UiKit.MakeIconButton(Icons.Menu, "Menu & Settings", null, 30, 14);
-            menuBtn.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenHamburgerMenu(menuBtn); };
+            Border menuBtn = null;
+            menuBtn = UiKit.MakeIconButton(Icons.Menu, "Menu & Settings", () => OpenHamburgerMenu(menuBtn), 30, 14);
             _topRightActions.Children.Add(menuBtn);
 
-            _topRightActions.Children.Add(new Border { Width = 6 });
-            _topRightActions.Children.Add(BuildWindowControls());
+            _topRightActions.Children.Add(new Border
+            {
+                Width = 1,
+                Height = 14,
+                Background = ThemeManager.GlassBorderBrush,
+                Margin = new Thickness(6, 0, 6, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            _windowControlsPanel = BuildWindowControls();
+            _topRightActions.Children.Add(_windowControlsPanel);
         }
 
         private void UpdateTopAddressChipAndText()
@@ -1783,14 +1816,16 @@ namespace Sift.UI
                     _stageGrid.Children.Add(splitter);
                 }
 
+                double cornerR = _manager.Settings.SidebarMode ? Metrics.CardRadius : 0;
                 var paneContainer = new Border
                 {
-                    CornerRadius = new CornerRadius(_manager.Settings.SidebarMode ? Metrics.CardRadius : 0),
-                    BorderThickness = new Thickness(isMulti && isFocused ? 2 : 0),
-                    BorderBrush = ThemeManager.AccentBrush,
+                    CornerRadius = new CornerRadius(cornerR),
+                    BorderThickness = new Thickness(isMulti ? 1.5 : 0),
+                    BorderBrush = isFocused ? ThemeManager.AccentBrush : ThemeManager.GlassBorderBrush,
                     Background = GetNewTabSurfaceBrush()
                 };
 
+                UIElement paneBody = null;
                 if (tab.IsBlank)
                 {
                     if (isFocused)
@@ -1798,7 +1833,7 @@ namespace Sift.UI
                         _newTabLogoHost.Child = UiKit.MakeSiftLogo(28, ThemeManager.FaintBrush);
                         _newTabOmnibox.ApplyTheme();
                         _newTabSurface.Background = GetNewTabSurfaceBrush();
-                        paneContainer.Child = _newTabSurface;
+                        paneBody = _newTabSurface;
                         if (_lastBlankAnimatedTabId != tab.Id)
                         {
                             _lastBlankAnimatedTabId = tab.Id;
@@ -1808,7 +1843,7 @@ namespace Sift.UI
                     }
                     else
                     {
-                        paneContainer.Child = new Grid();
+                        paneBody = new Grid();
                     }
                 }
                 else
@@ -1818,7 +1853,8 @@ namespace Sift.UI
                     if (wv != null)
                     {
                         if (wv.Parent is Decorator oldParent) oldParent.Child = null;
-                        paneContainer.Child = wv;
+                        else if (wv.Parent is Panel oldPanel) oldPanel.Children.Remove(wv);
+                        paneBody = wv;
                         if (wv.Tag == null)
                         {
                             wv.Tag = tab.Id;
@@ -1826,6 +1862,83 @@ namespace Sift.UI
                             wv.SizeChanged += (_, __) => UpdateWebClip(wv);
                         }
                     }
+                }
+
+                if (isMulti)
+                {
+                    var paneDock = new DockPanel { LastChildFill = true };
+                    var paneHeader = new Border
+                    {
+                        Height = 26,
+                        CornerRadius = cornerR > 1.5 ? new CornerRadius(cornerR - 1.5, cornerR - 1.5, 0, 0) : new CornerRadius(0),
+                        Background = isFocused ? ThemeManager.GlassCardBrush : ThemeManager.GlassSurfaceBrush,
+                        BorderBrush = ThemeManager.HairlineBrush,
+                        BorderThickness = new Thickness(0, 0, 0, 1),
+                        Padding = new Thickness(10, 0, 4, 0)
+                    };
+                    var headerGrid = new Grid();
+                    headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                    var titleTap = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Background = Brushes.Transparent,
+                        Cursor = Cursors.Hand
+                    };
+                    string paneTabId = tab.Id;
+                    titleTap.MouseLeftButtonDown += (_, e) =>
+                    {
+                        if (_manager.ActiveTab?.Id != paneTabId) _manager.SelectTab(paneTabId);
+                        e.Handled = true;
+                    };
+                    titleTap.Children.Add(new Border
+                    {
+                        Width = 6,
+                        Height = 6,
+                        CornerRadius = new CornerRadius(3),
+                        Background = isFocused ? ThemeManager.AccentBrush : ThemeManager.FaintBrush,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Margin = new Thickness(0, 0, 7, 0)
+                    });
+                    titleTap.Children.Add(new TextBlock
+                    {
+                        Text = !string.IsNullOrWhiteSpace(tab.CustomName) ? tab.CustomName : (tab.IsBlank ? "New Tab" : tab.DisplayTitle),
+                        FontFamily = UiKit.UiFont,
+                        FontSize = 11.5,
+                        FontWeight = isFocused ? FontWeights.Medium : FontWeights.Normal,
+                        Foreground = isFocused ? ThemeManager.InkBrush : ThemeManager.MutedBrush,
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                        VerticalAlignment = VerticalAlignment.Center
+                    });
+                    Grid.SetColumn(titleTap, 0);
+                    headerGrid.Children.Add(titleTap);
+
+                    var closeSplitBtn = UiKit.MakeIconButton(
+                        Icons.Close,
+                        "Close split view",
+                        () => _manager.ExitSplitPane(paneTabId),
+                        20,
+                        9,
+                        ThemeManager.InkBrush);
+                    closeSplitBtn.VerticalAlignment = VerticalAlignment.Center;
+                    closeSplitBtn.HorizontalAlignment = HorizontalAlignment.Right;
+                    Grid.SetColumn(closeSplitBtn, 1);
+                    headerGrid.Children.Add(closeSplitBtn);
+
+                    paneHeader.Child = headerGrid;
+                    DockPanel.SetDock(paneHeader, Dock.Top);
+                    paneDock.Children.Add(paneHeader);
+
+                    var bodyHost = new Border { Background = Brushes.Transparent };
+                    if (paneBody != null) bodyHost.Child = paneBody;
+                    paneDock.Children.Add(bodyHost);
+                    paneContainer.Child = paneDock;
+                }
+                else if (paneBody != null)
+                {
+                    paneContainer.Child = paneBody;
                 }
 
                 Grid.SetColumn(paneContainer, colIdx);
@@ -1900,11 +2013,16 @@ namespace Sift.UI
         private StackPanel BuildWindowControls()
         {
             string maxIcon = WindowState == WindowState.Maximized ? Icons.MaximizeRestore : Icons.Maximize;
+            string maxTip = WindowState == WindowState.Maximized ? "Restore" : "Maximize";
             var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            panel.Children.Add(UiKit.MakeIconButton(Icons.Minimize, "Minimize", () => WindowState = WindowState.Minimized, 26, 10));
-            panel.Children.Add(UiKit.MakeIconButton(maxIcon, "Maximize / Restore", () =>
-                WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized, 26, 11));
-            panel.Children.Add(UiKit.MakeIconButton(Icons.Close, "Close", Close, 26, 10));
+            panel.Children.Add(UiKit.MakeIconButton(Icons.Minimize, "Minimize",
+                () => WindowState = WindowState.Minimized, 28, 10));
+            var maxBtn = UiKit.MakeIconButton(maxIcon, maxTip,
+                () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized, 28, 10);
+            maxBtn.Margin = new Thickness(2, 0, 2, 0);
+            panel.Children.Add(maxBtn);
+            panel.Children.Add(UiKit.MakeIconButton(Icons.Close, "Close", Close, 28, 10, null,
+                ThemeManager.Frozen(Color.FromRgb(196, 43, 28)), Brushes.White));
             return panel;
         }
 
@@ -2219,21 +2337,47 @@ namespace Sift.UI
             }
         }
 
-        private void GoBack()
+        private async void GoBack()
         {
             var tab = _manager.ActiveTab;
             if (tab == null) return;
-            if (_host.TryGetView(tab.Id, out var wv) && wv.CoreWebView2 != null)
+            if (tab.IsSleeping)
             {
-                if (wv.CoreWebView2.CanGoBack) wv.CoreWebView2.GoBack();
-                else if (_manager.Settings.SwipeBackClosesTab && tab.OpenedFromLink) _manager.CloseTab(tab.Id);
+                // Wake the tab first; history is restored via WebView2 session
+                tab.IsSleeping = false;
+                await SyncStageViewsAsync();
+                if (_host.TryGetView(tab.Id, out var wvSleep))
+                    await _host.EnsureInitializedAsync(tab);
+                // After wake, navigate back if the core is ready
+                if (_host.TryGetView(tab.Id, out var wvWake) && wvWake.CoreWebView2 != null)
+                {
+                    if (wvWake.CoreWebView2.CanGoBack) wvWake.CoreWebView2.GoBack();
+                }
+                return;
             }
+            if (!_host.TryGetView(tab.Id, out var wv)) return;
+            if (wv.CoreWebView2 == null)
+            {
+                await _host.EnsureInitializedAsync(tab);
+                if (!_host.TryGetView(tab.Id, out wv) || wv.CoreWebView2 == null) return;
+            }
+            if (wv.CoreWebView2.CanGoBack) wv.CoreWebView2.GoBack();
+            else if (_manager.Settings.SwipeBackClosesTab && tab.OpenedFromLink) _manager.CloseTab(tab.Id);
         }
 
-        private void GoForward()
+        private async void GoForward()
         {
             var tab = _manager.ActiveTab;
-            if (tab != null && _host.TryGetView(tab.Id, out var wv) && wv.CoreWebView2?.CanGoForward == true)
+            if (tab == null) return;
+            if (tab.IsSleeping)
+            {
+                tab.IsSleeping = false;
+                await SyncStageViewsAsync();
+                await _host.EnsureInitializedAsync(tab);
+            }
+            if (!_host.TryGetView(tab.Id, out var wv)) return;
+            if (wv.CoreWebView2 == null) await _host.EnsureInitializedAsync(tab);
+            if (_host.TryGetView(tab.Id, out wv) && wv.CoreWebView2?.CanGoForward == true)
                 wv.CoreWebView2.GoForward();
         }
 
@@ -2470,6 +2614,7 @@ namespace Sift.UI
             var win = new Window
             {
                 Title = AddressParser.Pretty(url) + " — Sift",
+                Icon = UiKit.CreateAppIconSource(),
                 Width = Math.Max(380, Math.Min(960, w)),
                 Height = Math.Max(340, Math.Min(820, h)),
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -2513,6 +2658,7 @@ namespace Sift.UI
             var dlg = new Window
             {
                 Title = title,
+                Icon = UiKit.CreateAppIconSource(),
                 Width = 360,
                 Height = 160,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,

@@ -336,6 +336,24 @@ namespace Sift.Tests
             mgr.RestoreArchivedTab(archEntry);
             Assert(!mgr.ArchivedTabs.Any(a => a.Url == archEntry.Url), "restored tab removed from archive list");
             Assert(mgr.CurrentTabs.Any(t => t.Url == "https://article.example.com/long-read"), "restored tab reopened in space");
+
+            // Exit split pane closes split view for that pane while keeping tabs open
+            var splitLeft = mgr.NewTab("https://left.example/", false, true);
+            var splitRight = mgr.NewTab("https://right.example/", false, false);
+            mgr.SplitCurrentTab(splitRight.Id);
+            AssertEq(mgr.VisibleStageTabs.Count, 2, "split view displays both panes");
+            AssertEq(mgr.ActiveTab.Id, splitRight.Id, "new split partner becomes active pane");
+            mgr.ExitSplitPane(splitRight.Id);
+            AssertEq(mgr.VisibleStageTabs.Count, 1, "closing active right split pane exits 2-pane split view");
+            AssertEq(mgr.ActiveTab.Id, splitLeft.Id, "closing active split pane switches focus to remaining pane");
+            Assert(mgr.CurrentTabs.Any(t => t.Id == splitLeft.Id) && mgr.CurrentTabs.Any(t => t.Id == splitRight.Id), "both tabs remain open after closing split view");
+
+            // Exit non-active split pane keeps the active pane focused
+            mgr.SplitCurrentTab(splitRight.Id);
+            AssertEq(mgr.VisibleStageTabs.Count, 2, "re-split displays both panes");
+            mgr.ExitSplitPane(splitLeft.Id);
+            AssertEq(mgr.VisibleStageTabs.Count, 1, "closing inactive left split pane exits split view");
+            AssertEq(mgr.ActiveTab.Id, splitRight.Id, "closing inactive split pane preserves active pane focus");
         }
     }
 }

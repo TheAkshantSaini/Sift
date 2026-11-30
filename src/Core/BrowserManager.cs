@@ -827,6 +827,42 @@ namespace Sift.Core
             NotifyChanged();
         }
 
+        public void ExitSplitPane(string tabId)
+        {
+            if (string.IsNullOrEmpty(tabId)) return;
+            var split = CurrentSplits.FirstOrDefault(s => s.TabIds.Contains(tabId));
+            if (split == null) return;
+
+            int idx = split.TabIds.IndexOf(tabId);
+            split.TabIds.Remove(tabId);
+
+            if (split.TabIds.Count <= 1)
+            {
+                string remainingId = split.TabIds.FirstOrDefault();
+                CurrentSplits.Remove(split);
+                if (!string.IsNullOrEmpty(remainingId) && ActiveTab?.Id == tabId)
+                {
+                    _spaceActiveTabId[ActiveSpaceId] = remainingId;
+                    var remainingTab = CurrentTabs.FirstOrDefault(t => t.Id == remainingId);
+                    if (remainingTab != null) remainingTab.LastTouchedUtcTicks = DateTime.UtcNow.Ticks;
+                }
+            }
+            else
+            {
+                split.Ratios = EvenRatios(split.TabIds.Count);
+                if (ActiveTab?.Id == tabId)
+                {
+                    string nextId = split.TabIds[Math.Min(idx, split.TabIds.Count - 1)];
+                    _spaceActiveTabId[ActiveSpaceId] = nextId;
+                    var nextTab = CurrentTabs.FirstOrDefault(t => t.Id == nextId);
+                    if (nextTab != null) nextTab.LastTouchedUtcTicks = DateTime.UtcNow.Ticks;
+                }
+            }
+
+            SaveSession();
+            NotifyChanged();
+        }
+
         public void SetSplitRatios(SplitLayoutModel split, List<double> ratios)
         {
             if (split == null || ratios == null || ratios.Count != split.TabIds.Count) return;
