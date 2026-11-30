@@ -2,8 +2,6 @@
 
 **A lightweight, privacy-first web browser for Windows** — macOS-inspired frosted glassmorphism, always-on compact top toolbar, summonable vertical sidebar, built-in ad blocker, sleeping tabs, and zero telemetry in a **~430 KB download** (**1.32 MB** installed).
 
-> Inspired by [**Search**](https://github.com/driceroland/Search) (`searchbrowser.app`, MIT License by Office Commun), built from the ground up in C# / WPF using Windows' built-in **EdgeWebView2** and **.NET Framework 4.8** so it launches fast and leaves no duplicate 200+ MB Chromium copy on disk.
-
 [![Build & Test](https://github.com/TheAkshantSaini/Sift/actions/workflows/ci.yml/badge.svg)](https://github.com/TheAkshantSaini/Sift/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/TheAkshantSaini/Sift?label=Release&color=2563EB)](https://github.com/TheAkshantSaini/Sift/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
